@@ -89,6 +89,8 @@ The nonzero manufacturer-specific command-timeout raw value is a baseline, not a
 
 CrystalDiskInfo 9.9.3 cross-check (Dec 31, 15:42:09 EST) identifies the same target, firmware EN01, native SATA/600 negotiated/max, 7200 RPM, 30 power-on hours, two power cycles, 43 °C and Good health. The listed 7,814,037,168 sectors are consistent with 512-byte logical sectors at the nominal 4 TB capacity; confirm actual logical/physical geometry when reconnecting to the dock. All seven baseline SMART values above match, including attribute BC (188) 000100010001. This corroborates the SMART readout using a second application on the same drive; it is not a second extended self-test. No detailed ATA error log or sustained dock test supplied. Unrelated device details omitted.
 
+**Drive firmware check — 2026-12-31:** Seagate's [official IronWolf Pro firmware lookup](https://www.seagate.com/support/internal-hard-drives/nas-drives/ironwolf-pro/#downloads) queried for the exact target serial WX10YD6K returned no firmware updates currently available. Native firmware EN01 retained; no firmware change performed. This is separate from the StarTech bridge's limited SMART passthrough and transport validation.
+
 ## Disposition and outstanding gates
 
 **NOT validated as sole independent recovery-backup interface.** Retain as a portable cloning/general-storage appliance subject to validation. SMART limitation isolated to the bridge, not repaired; do not interpret the bridge's PASSED report as a native drive health assessment. No further speculative port-switch or raw write commands on production hardware; no cross-flashing. For complete health diagnostics use direct SATA.
