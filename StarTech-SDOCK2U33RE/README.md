@@ -91,6 +91,8 @@ CrystalDiskInfo 9.9.3 cross-check (Dec 31, 15:42:09 EST) identifies the same tar
 
 **Drive firmware check — 2026-12-31:** Seagate's [official IronWolf Pro firmware lookup](https://www.seagate.com/support/internal-hard-drives/nas-drives/ironwolf-pro/#downloads) queried for the exact target serial WX10YD6K returned no firmware updates currently available. Native firmware EN01 retained; no firmware change performed. This is separate from the StarTech bridge's limited SMART passthrough and transport validation.
 
+**SeaTools manufacturer diagnostic — 2026-12-31:** Operator supplied SeaTools Test Results screenshot for Disk 1 (ST4000NE001-3CR101), showing Short Generic Test Started 15:52:12 EST and Passed 16:01:56 EST (9 minutes 44 seconds), green status and 4.00 TB free. Screenshot does not independently show serial; operator's immediately preceding native bench tests identified WX10YD6K. No separate SeaTools SMART Check or Short DST result supplied in this screenshot. This corroborates the prior native extended SMART result; USB transport reliability remains a separate outstanding gate.
+
 ## Disposition and outstanding gates
 
 **NOT validated as sole independent recovery-backup interface.** Retain as a portable cloning/general-storage appliance subject to validation. SMART limitation isolated to the bridge, not repaired; do not interpret the bridge's PASSED report as a native drive health assessment. No further speculative port-switch or raw write commands on production hardware; no cross-flashing. For complete health diagnostics use direct SATA.
