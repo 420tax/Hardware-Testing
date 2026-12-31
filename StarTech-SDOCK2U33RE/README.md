@@ -1,0 +1,84 @@
+# StarTech SDOCK2U33RE — USB bridge diagnostics
+
+Investigation date: 2026-12-30–31 (America/New_York)  
+Status: **SMART passthrough limitation reproduced; runtime UASP workaround applied; post-workaround sustained I/O validation pending.**
+
+## Device and scope
+
+Portable, externally powered, two-bay SATA duplicator/dock moved between computers. Used in normal PC/docking mode, not standalone cloning mode, for the investigation.
+
+| Field | Value |
+|---|---|
+| Product | StarTech.com SDOCK2U33RE USB 3.0/eSATA 1:1 SATA Duplicator Dock with UASP |
+| Chipset | JMicron JMS562 per StarTech's model-specific specifications; generic JMS56x USB descriptor; USB ID alone is not definitive |
+| USB VID:PID | 152d:9561 |
+| USB bcdDevice | 62.07 (0x6207) |
+| bcdUSB | 3.00 |
+| USB serial descriptor | 00000000000000000000 |
+| Reported ATA firmware (through bridge) | 13501070 on both test drives; not their verified native firmware |
+| Host | NUMBERS-UNRAID, Dell Precision T7910, Unraid 7.3.1, Linux 6.18.33-Unraid |
+| smartctl | 7.5 r5714 |
+| Host connection | Rear USB 3.0, 5000 Mbit/s; USB path 4-2 at time of test |
+| Power | Manufacturer specification: external 12 V / 3 A (36 W) supply |
+| Other capabilities | eSATA, two SATA bays, sector-by-sector standalone cloning; manufacturer lists no hardware RAID |
+
+Manufacturer: [product and support page](https://www.startech.com/en-us/products/sdock2u33re), [datasheet](https://media.startech.com/cms/pdfs/sdock2u33re_datasheet.pdf). Do not assume firmware images for an adjacent chipset or OEM model are compatible.
+
+## Test devices and controls
+
+| Device | Serial / record | Role |
+|---|---|---|
+| Seagate IronWolf Pro ST4000NE001-3CR101, 4 TB | WX10YD6K | New intended encrypted external array recovery backup; currently on separate bench for extended SMART self-test; result not yet supplied |
+| Kingston V300 SV300S37A240G, 240 GB | 50026B774A0710C3 | Spare bench/test SSD, unmounted; [2026-10-30 SATA test record](https://github.com/420tax/Hardware-Testing/blob/SSD/drives/Kingston-V300-240GB-50026B774A0710C3.md) |
+| External 1 TB appdata archive | Separate JMS578-based bridge 0080:a001 | NOT a test target; temperature visible, but full SMART and I/O stability not established |
+| Offline SanDisk SSDPOOL member | 153182409140 | NOT a test target; preserve pending degraded pool recovery |
+
+The Kingston's recorded native firmware was 583ABBF0 (Kingston SSD Manager: 583ABBF0_33206); no update available at that test. SATA bench H2testw verified available file space without errors, wear indicator 100, post-test temperature 27°C, failure counters zero in the recorded export. Through the StarTech dock, both disparate drive models reported ATA/ATAPI-7 and firmware 13501070, without a usable SMART attribute table or temperature. This provides strong evidence of synthesized/limited bridge responses rather than a drive-specific SMART failure. An attribute-based PASSED message from the dock is not a reliable health determination.
+
+## Incident and validation chronology
+
+- Dec 30 08:36:20–Dec 31 01:18:21: one Enhanced Preclear cycle on the new IronWolf, including full pre-read, zeroing, valid preclear signature and full post-read verification. Total elapsed 16:41:19; pre-read 5:33:14; post-read 5:33:07.
+- During zeroing, Dec 30 around 15:49, smartctl stalled, preclear paused and killed the stalled process; kernel recorded UAS command aborts and a successful SuperSpeed device reset at 15:49:37. A second batch of UAS aborts and successful reset occurred at 17:18:25. No final post-read verification failure was reported. Preclear completion does not prove fault-free transport or comprehensive SMART health.
+- Dec 31: confirmed the bridge was at USB 3.0 speed with UAS. The writable runtime usb_storage quirks parameter appeared empty. Applied the device-specific 152d:9561:u setting, disconnected/reconnected only the unmounted dock and verified usb-storage at 5000 Mbit/s. The console reported UAS ignored for this device. No reboot, persistent boot change or USB-storage module unloading performed.
+- Retested SAT (default 16-byte and 12-byte variants), legacy usbjmicron, restricted SMART query without log retrieval, chipset mailbox and diagnostic-page approach on relevant test media; results below. Both bays with Kingston showed the same limitations. Sector 33 of the Kingston was zero-filled before and after the mailbox probe. No subsequent reset was shown in the submitted excerpt; not equivalent to sustained I/O validation.
+- The IronWolf was detached and taken to the bench for direct/native diagnostic work; user initiated a roughly six-hour extended self-test using Hard Disk Sentinel. Completion/SMART results not received by the investigation cutoff.
+
+## Diagnostic outcomes
+
+| Procedure | Observed outcome |
+|---|---|
+| SAT standard/no UASP | Model, serial, capacity visible; synthetic firmware, incomplete ATA registers, no attribute table, temperature or error/self-test logs |
+| SAT 12-byte (IronWolf) | Same limitations |
+| Restricted SAT -H -i -c -A (Kingston) | Same limitations; no log retrieval requested |
+| Legacy usbjmicron (Kingston) | No device connected (protocol error; subsequent enumeration confirmed Kingston) |
+| jms56x,0 -i (Kingston only) | No JMB39x response detected; LBA 33 remained all-zero before and after; do not use force |
+| Receive Diagnostic Results 0x84 (Kingston only) | Illegal Request, Invalid command operation code; no data, Error 9; no port-switch commands sent |
+| Alternate physical SATA bay (Kingston) | Same firmware 13501070 and missing SMART |
+| eSATA | Not tested locally; historical exact-model report also describes missing SMART over eSATA |
+| Updated firmware | No manufacturer-supported update located in published documentation; no flashing attempted |
+| USB-storage workaround | Driver and link speed confirmed; sustained read/write reliability not yet validated |
+
+See [command-line record](COMMAND-LINE.md) for read-only inventory and historical tests, risks, and proposed validation.
+
+## External research
+
+- [2014 smartmontools developer discussion](https://sourceforge.net/p/smartmontools/mailman/smartmontools-database/thread/53E0FEDE.30505%40t-online.de/): same 152d:9561, 0x6207 revision, 13501070 ATA firmware and incomplete SAT replies on multiple drives. Developer indicated firmware correction was needed. Matching descriptors do not prove binary identity.
+- [Hard Disk Sentinel forum — JMS562 / SDOCK2U33RE](https://www.hdsentinel.com/forum/viewtopic.php?t=11168): 2017 reported StarTech support response indicated no firmware update unlocking SMART; 2018 user reported the same limitation over USB and eSATA with port multiplier. These are historical reports, not a fresh vendor guarantee. Exact model manufacturer specs identify JMS562.
+- [smartmontools drive database](https://github.com/smartmontools/smartmontools/blob/main/drivedb/drivedb.h): generic 152d:9561 mapping to JMS561 family and SAT; JMS562 entry for a different USB ID notes incomplete SMART on related enclosure. Device marketing/model documentation takes precedence over inference from generic VID/PID.
+- [SnapRAID issue #56](https://github.com/amadvance/snapraid/issues/56): 2026 report on adjacent StarTech S3520BU33ER enclosure with identical VID/PID. Disabling UAS and omitting error/self-test log queries reportedly mitigated recurring resets. This is an adjacent-model workaround, not proof for the SDOCK2U33RE.
+- [Smartmontools #466](https://github.com/smartmontools/smartmontools/issues/466): port-specific jms56x commands succeeded on an adjacent enclosure; not on this dock.
+- [Smartmontools #656](https://github.com/smartmontools/smartmontools/issues/656): ongoing investigation, experimental JMS561 port-selector patch; outcomes depend on firmware. Its read-only diagnostic query was rejected here. [Experimental fork](https://github.com/Antho91/smartmontools/tree/usbjms561) not installed or executed.
+- [Smartctl manual source](https://github.com/smartmontools/smartmontools/blob/main/src/smartctl.8.in): warns that jms56x mailbox operations may overwrite a sector on incompatible devices or fail to restore data if interrupted.
+- [jmraidctl](https://github.com/AloisKlingler/jmraidctl): reverse-engineered controller tooling with potentially destructive commands, unvalidated here; do not run on production storage. [OpenMediaVault #901](https://github.com/openmediavault/openmediavault/issues/901) describes related identification/connection instability with another JMS562 enclosure.
+
+## Disposition and outstanding gates
+
+**NOT validated as sole independent recovery-backup interface.** Retain as a portable cloning/general-storage appliance subject to validation. SMART limitation isolated to the bridge, not repaired; do not interpret the bridge's PASSED report as a native drive health assessment. No further speculative port-switch or raw write commands on production hardware; no cross-flashing. For complete health diagnostics use direct SATA.
+
+1. Obtain IronWolf native SMART and extended self-test results; baseline and final error/temperature counters must be reviewed.
+2. With the temporary no-UAS setting still active (verify after any reboot), test sustained writes and read-back verification on expendable verified media through the dock; specifically reproduce long-write conditions and monitor syslog for resets/aborts/command timeouts or I/O errors. A short spare SSD test alone cannot qualify a 4 TB mechanical backup.
+3. If passed, decide whether to persist only this VID/PID quirk, document the boot-config backup/rollback and validate after restart; keep other USB devices unaffected. No persistence implemented as of 2026-12-31.
+4. Encrypt/format intended external backup only after device identity and test gates are satisfied, then create and independently verify the array backup before any destructive array migration. If transport remains unreliable, use a validated alternate powered enclosure/connection rather than accepting resets.
+5. SSDPOOL recovery is a separate prerequisite for destructive array encryption work; replacement drives expected Jan 11, 2027. Do not touch its offline member or existing appdata archive during dock testing.
+
+No array encryption, SSDPOOL changes, dock firmware updates or completed post-workaround stress test are claimed here.
