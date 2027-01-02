@@ -1,7 +1,7 @@
 # StarTech SDOCK2U33RE — USB bridge diagnostics
 
 Investigation date: 2026-12-30–31 (America/New_York)  
-Status: **Native IronWolf extended SMART passed; USB workaround retained on reconnection; external drive provisioned as GPT/LUKS/XFS on Jan 2; representative sustained I/O and recovery validation pending.**
+Status: **Native IronWolf extended SMART passed; USB workaround retained on reconnection; external drive provisioned as GPT/LUKS/XFS on Jan 2; initial representative write completed; checksum/readback and recovery validation pending.**
 
 ## Device and scope
 
@@ -102,6 +102,19 @@ Read-only fdisk -l /dev/sdj reports DOS/MBR, single type 0 (Empty) entry startin
 **2027-01-02 — external backup provisioning checkpoint:** Owner explicitly approved overwriting the verified, newly precleared external IronWolf WX10YD6K only, and agreed to the proposed change of sequence: encrypted production backup and independent checksum/recovery verification will serve as representative sustained transport validation, not another full artificial preclear. Unassigned Devices Destructive Mode was already enabled; clear and format confirmations operated on /dev/sdj only. No array/pool changes. Read-only lsblk confirmed 4,000,787,030,016-byte GPT disk; partition 4,000,786,980,352 bytes, crypto_LUKS; unlocked mapper WX10YD6K 4,000,770,203,136 bytes, XFS mounted at /mnt/disks/WX10YD6K. Per-disk password was supplied locally to UD; planned separate offline recovery credential custody, manual mounting, no sharing, and removal of stored UD password after unmount/verification; these final controls are not yet verified. No backup data copied at this checkpoint. Backup/restore and transport gates remain open; SSDPOOL recovery and host stability still block destructive array migration.
 
 ## Disposition and outstanding gates
+
+### 2027-01-02 — initial encrypted array copy completed (verification pending)
+
+Owner copied each physical disk separately and sequentially to /mnt/disks/WX10YD6K/array-backup-20270102/disk{1,2,3}/ with guarded source/destination mount checks, rsync -aHAXSx --numeric-ids --info=progress2 --stats, and per-disk logs on the encrypted target. No source deletions or moves, no --delete. Device-level Auto Mount No, Share No, Read Only No observed. Empty XFS target reported 3.7T capacity, 72G filesystem allocation, 3.6T available, du 0 before backup. No pool data included in this array-only copy.
+
+| Source | Start–finish EST | Regular files | Directories (including source root) | Logical bytes | Exit |
+|---|---|---:|---:|---:|---:|
+| disk1 | 12:09:16–13:10:18 | 841 | 112 | 867395005266 | 0 |
+| disk2 | 13:13:23–13:39:22 | 17 | 18 | 310579422266 | 0 |
+| disk3 | 13:46:29–14:01:41 | 69 | 18 | 120651053762 | 0 |
+| Total | 12:09:16–14:01:41 | 927 | 148 | 1298625481294 | All 0 |
+
+All regular files transferred; zero deletions reported. Logical bytes include sparse-file apparent sizes, not physical storage utilization or raw hardware throughput. Operator reported no matching errors in active filtered syslog monitor through the transfers (tail -n 0 -F /var/log/syslog with bridge path, md-independent external disk, timeout and I/O-error patterns); monitoring began during initial disk1 transfer, not an independently reviewed full timestamp-bounded log. No observed transport interruption after workaround in this interval, but verification pending. Next: safe unmount, reconnect/unlock, verify copy contents and metadata against each physical source with checksum-dry-run, reconcile any source changes while writers are quiesced, review complete relevant log interval and native SMART baseline after transport testing, validate recovery and credential custody. Never treat exit 0 alone as a verified backup or permission for destructive array operations. SSDPOOL replacement/recovery and verified host stability remain prerequisites.
 
 **NOT validated as sole independent recovery-backup interface.** Retain as a portable cloning/general-storage appliance subject to validation. SMART limitation isolated to the bridge, not repaired; do not interpret the bridge's PASSED report as a native drive health assessment. No further speculative port-switch or raw write commands on production hardware; no cross-flashing. For complete health diagnostics use direct SATA.
 
