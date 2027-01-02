@@ -1,7 +1,7 @@
 # StarTech SDOCK2U33RE — USB bridge diagnostics
 
 Investigation date: 2026-12-30–31 (America/New_York)  
-Status: **Native IronWolf extended SMART test passed; SMART passthrough limitation reproduced; runtime UASP workaround previously applied; post-workaround sustained I/O validation pending.**
+Status: **Native IronWolf extended SMART passed; USB workaround retained on reconnection; external drive provisioned as GPT/LUKS/XFS on Jan 2; representative sustained I/O and recovery validation pending.**
 
 ## Device and scope
 
@@ -99,6 +99,8 @@ Operator reconnected target IronWolf WX10YD6K; Unassigned Devices and lsblk iden
 
 Read-only fdisk -l /dev/sdj reports DOS/MBR, single type 0 (Empty) entry starting LBA 1 and ending LBA 4294967295, 2 TiB. Consistent with a preclear-style layout; not proof of an allocated filesystem or usable full-capacity partition. Full disk capacity is visible. Preserve this layout until explicitly approved external-only provisioning; intended final 4 TB backup should use GPT with suitable alignment and full-capacity encrypted filesystem. Verify identity, signatures and unused/unmounted state before any write; check compatibility with intended recovery connection and validate encryption unlock and data recovery. No partition table or filesystem was changed by this assessment.
 
+**2027-01-02 — external backup provisioning checkpoint:** Owner explicitly approved overwriting the verified, newly precleared external IronWolf WX10YD6K only, and agreed to the proposed change of sequence: encrypted production backup and independent checksum/recovery verification will serve as representative sustained transport validation, not another full artificial preclear. Unassigned Devices Destructive Mode was already enabled; clear and format confirmations operated on /dev/sdj only. No array/pool changes. Read-only lsblk confirmed 4,000,787,030,016-byte GPT disk; partition 4,000,786,980,352 bytes, crypto_LUKS; unlocked mapper WX10YD6K 4,000,770,203,136 bytes, XFS mounted at /mnt/disks/WX10YD6K. Per-disk password was supplied locally to UD; planned separate offline recovery credential custody, manual mounting, no sharing, and removal of stored UD password after unmount/verification; these final controls are not yet verified. No backup data copied at this checkpoint. Backup/restore and transport gates remain open; SSDPOOL recovery and host stability still block destructive array migration.
+
 ## Disposition and outstanding gates
 
 **NOT validated as sole independent recovery-backup interface.** Retain as a portable cloning/general-storage appliance subject to validation. SMART limitation isolated to the bridge, not repaired; do not interpret the bridge's PASSED report as a native drive health assessment. No further speculative port-switch or raw write commands on production hardware; no cross-flashing. For complete health diagnostics use direct SATA.
@@ -106,7 +108,7 @@ Read-only fdisk -l /dev/sdj reports DOS/MBR, single type 0 (Empty) entry startin
 1. **Native health gate passed Dec 31.** Preserve initial SMART and temperature baseline; review native final counters after the dock retest.
 2. With the temporary no-UAS setting still active (verify after any reboot), test sustained writes and read-back verification on expendable verified media through the dock; specifically reproduce long-write conditions and monitor syslog for resets/aborts/command timeouts or I/O errors. A short spare SSD test alone cannot qualify a 4 TB mechanical backup.
 3. If passed, decide whether to persist only this VID/PID quirk, document the boot-config backup/rollback and validate after restart; keep other USB devices unaffected. No persistence implemented as of 2026-12-31.
-4. Encrypt/format intended external backup only after device identity and test gates are satisfied, then create and independently verify the array backup before any destructive array migration. If transport remains unreliable, use a validated alternate powered enclosure/connection rather than accepting resets.
+4. Owner-approved revised sequence Jan 2: external encryption/format complete, then create and independently verify the array backup as representative sustained I/O validation before any destructive array migration. If transport remains unreliable, use a validated alternate powered enclosure/connection rather than accepting resets.
 5. SSDPOOL recovery is a separate prerequisite for destructive array encryption work; replacement drives expected Jan 11, 2027. Do not touch its offline member or existing appdata archive during dock testing.
 
 No array encryption, SSDPOOL changes, dock firmware updates or completed post-workaround stress test are claimed here.
